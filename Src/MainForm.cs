@@ -59,27 +59,32 @@ namespace BcEasy
 
         private void MainForm_Load(object sender, EventArgs e)
         {
-            string[] args = Environment.GetCommandLineArgs();
-            if (args.Length > 1)
-            {
-                argument = true;
-
-                string[] temp = args[1].Split('\\');
-                string folder = "";
-                for (int i = 0; i < temp.Length - 1; i++)
+            try
+            { 
+                string[] args = Environment.GetCommandLineArgs();
+                if (args.Length > 1)
                 {
-                    folder += temp[i] + "\\";
-                }
-                
-                currentfolder = folder;
-                FillFolders(currentfolder);
+                    argument = true;
 
-                file = temp[temp.Length - 1];
-                ShowFullSize();
-            } else
+                    string[] temp = args[1].Split('\\');
+                    string folder = "";
+                    for (int i = 0; i < temp.Length - 1; i++)
+                    {
+                        folder += temp[i] + "\\";
+                    }
+                
+                    currentfolder = folder;
+                    FillFolders(currentfolder);
+
+                    file = temp[temp.Length - 1];
+                } else
+                {
+                    currentfolder = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+                    FillFolders(currentfolder);
+                }
+            } catch (Exception ex)
             {
-                currentfolder = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
-                FillFolders(currentfolder);
+                MessageBox.Show(this, "Exception: " + ex, "MainForm_Load", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -93,18 +98,24 @@ namespace BcEasy
 
         private void MainForm_KeyPress(object sender, KeyPressEventArgs e)
         {
-            if (e.KeyChar == '+')
-            {
-                Font font = new Font(lbFolders.Font.FontFamily, lbFolders.Font.Size + 1);
-                lbFolders.Font = font;
-                lbFiles.Font = font;
-            }
+            try
+            { 
+                if (e.KeyChar == '+')
+                {
+                    Font font = new Font(lbFolders.Font.FontFamily, lbFolders.Font.Size + 1);
+                    lbFolders.Font = font;
+                    lbFiles.Font = font;
+                }
 
-            if (e.KeyChar == '-')
+                if (e.KeyChar == '-')
+                {
+                    Font font = new Font(lbFolders.Font.FontFamily, lbFolders.Font.Size - 1);
+                    lbFolders.Font = font;
+                    lbFiles.Font = font;
+                }
+            } catch (Exception ex)
             {
-                Font font = new Font(lbFolders.Font.FontFamily, lbFolders.Font.Size - 1);
-                lbFolders.Font = font;
-                lbFiles.Font = font;
+                MessageBox.Show(this, "Exception: " + ex, "MainForm_KeyPress", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -115,18 +126,24 @@ namespace BcEasy
         /// <param name="e"></param>
         private void lbFolders_SelectedIndexChanged(object sender, EventArgs e)
         {
-            pbPreview.Image = Resources.noimage;
+            try
+            { 
+                pbPreview.Image = Resources.noimage;
 
-            file = lbFolders.SelectedItem.ToString();
-            if (file == "..")
+                file = lbFolders.SelectedItem.ToString();
+                if (file == "..")
+                {
+                    FillFiles(currentfolder + "\\");
+                } else if (file.Contains(":"))
+                {
+                    FillFiles(file + "\\");
+                } else
+                {
+                    FillFiles(currentfolder + "\\" + file);
+                }
+            } catch (Exception ex)
             {
-                FillFiles(currentfolder + "\\");
-            } else if (file.Contains(":"))
-            {
-                FillFiles(file + "\\");
-            } else
-            {
-                FillFiles(currentfolder + "\\" + file);
+                MessageBox.Show(this, "Exception: " + ex, "lbFolders_SelectedIndexChanged", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -137,37 +154,43 @@ namespace BcEasy
         /// <param name="e"></param>
         private void lbFolders_DoubleClick(object sender, EventArgs e)
         {
-            string selectedfolder = "";
+            try
+            { 
+                string selectedfolder = "";
 
-            string selected = lbFolders.SelectedItem.ToString();
-            if (selected == "..")
-            {
-                string[] temp = currentfolder.Split(new char[] { '\\' });
-                currentfolder = temp[0];
-                selectedfolder = temp[temp.Length - 1];
-                for (int i = 1; i < temp.Length - 1; i++)
+                string selected = lbFolders.SelectedItem.ToString();
+                if (selected == "..")
                 {
-                    currentfolder += "\\" + temp[i];
-                }
-            } else if (selected.Contains(":"))
-            {
-                currentfolder = selected + "\\";
-            } else
-            {
-                currentfolder += "\\" + selected;
-            }
-
-            FillFolders(currentfolder);
-
-            if (selectedfolder != "")
-            {
-                for (int i = 0; i < lbFolders.Items.Count; i++)
-                {
-                    if (lbFolders.Items[i].ToString() == selectedfolder)
+                    string[] temp = currentfolder.Split(new char[] { '\\' });
+                    currentfolder = temp[0];
+                    selectedfolder = temp[temp.Length - 1];
+                    for (int i = 1; i < temp.Length - 1; i++)
                     {
-                        lbFolders.SelectedIndex = i;
+                        currentfolder += "\\" + temp[i];
+                    }
+                } else if (selected.Contains(":"))
+                {
+                    currentfolder = selected + "\\";
+                } else
+                {
+                    currentfolder += "\\" + selected;
+                }
+
+                FillFolders(currentfolder);
+
+                if (selectedfolder != "")
+                {
+                    for (int i = 0; i < lbFolders.Items.Count; i++)
+                    {
+                        if (lbFolders.Items[i].ToString() == selectedfolder)
+                        {
+                            lbFolders.SelectedIndex = i;
+                        }
                     }
                 }
+            } catch (Exception ex)
+            {
+                MessageBox.Show(this, "Exception: " + ex, "lbFolders_DoubleClick", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -191,17 +214,23 @@ namespace BcEasy
         /// <param name="e"></param>
         private void lbFiles_SelectedIndexChanged(object sender, EventArgs e)
         {
-            string selected = lbFolders.SelectedItem.ToString();
-            string path;
-            if (selected == "..")
-            {
-                path = currentfolder + "\\" + lbFiles.SelectedItem.ToString();
-            } else
-            {
-                path = currentfolder + "\\" + selected + "\\" + lbFiles.SelectedItem.ToString();
-            }
+            try
+            { 
+                string selected = lbFolders.SelectedItem.ToString();
+                string path;
+                if (selected == "..")
+                {
+                    path = currentfolder + "\\" + lbFiles.SelectedItem.ToString();
+                } else
+                {
+                    path = currentfolder + "\\" + selected + "\\" + lbFiles.SelectedItem.ToString();
+                }
 
-            ShowPreview(path); 
+                ShowPreview(path);
+            } catch (Exception ex)
+            {
+                MessageBox.Show(this, "Exception: " + ex, "lbFiles_SelectedIndexChanged", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         /// <summary>
@@ -236,43 +265,49 @@ namespace BcEasy
         /// <param name="e"></param>
         private void PictureBox_Paint(object sender, PaintEventArgs e)
         {
-            PictureBox pictureBox = (PictureBox)sender;
-            if (pictureBox.SizeMode == PictureBoxSizeMode.CenterImage)
+            try
             {
-                e.Graphics.Clear(Color.Black);
-
-                int startX = (int)(imagePoint.X + movingPoint.X);
-                int startY = (int)(imagePoint.Y + movingPoint.Y);
-
-                e.Graphics.DrawImage(image, startX, startY, image.Size.Width * zoom, image.Size.Height * zoom);
-            } else
-            {
-                e.Graphics.Clear(Color.Black);
-                
-                float q1 = (float)image.Size.Width / (float)pictureBox.Size.Width;
-                float q2 = (float)image.Size.Height / (float)pictureBox.Size.Height;
-                float q = 1;
-                int startX = 0;
-                int startY = 0;
-
-                if ((q1 > 1) || (q2 > 1))
+                PictureBox pictureBox = (PictureBox)sender;
+                if (pictureBox.SizeMode == PictureBoxSizeMode.CenterImage)
                 {
-                    if (q1 >= q2) q = q1;
-                    if (q1 < q2) q = q2;
+                    e.Graphics.Clear(Color.Black);
 
-                    startX = (int)((pictureBox.Width / 2) - (image.Width / 2 / q));
-                    startY = (int)((pictureBox.Height / 2) - (image.Height / 2 / q));
+                    int startX = (int)(imagePoint.X + movingPoint.X);
+                    int startY = (int)(imagePoint.Y + movingPoint.Y);
+
+                    e.Graphics.DrawImage(image, startX, startY, image.Size.Width * zoom, image.Size.Height * zoom);
                 } else
                 {
-                    if (q1 <= q2) q = q1;
-                    if (q1 < q2) q = q2;
+                    e.Graphics.Clear(Color.Black);
 
-                    startX = (int)((pictureBox.Width / 2) - (image.Width / 2 / q));
-                    startY = (int)((pictureBox.Height / 2) - (image.Height / 2 / q));
+                    float q1 = (float)image.Size.Width / (float)pictureBox.Size.Width;
+                    float q2 = (float)image.Size.Height / (float)pictureBox.Size.Height;
+                    float q = 1;
+                    int startX = 0;
+                    int startY = 0;
+
+                    if ((q1 > 1) || (q2 > 1))
+                    {
+                        if (q1 >= q2) q = q1;
+                        if (q1 < q2) q = q2;
+
+                        startX = (int)((pictureBox.Width / 2) - (image.Width / 2 / q));
+                        startY = (int)((pictureBox.Height / 2) - (image.Height / 2 / q));
+                    } else
+                    {
+                        if (q1 <= q2) q = q1;
+                        if (q1 < q2) q = q2;
+
+                        startX = (int)((pictureBox.Width / 2) - (image.Width / 2 / q));
+                        startY = (int)((pictureBox.Height / 2) - (image.Height / 2 / q));
+                    }
+
+                    imagePoint = new Point(startX, startY);
+                    e.Graphics.DrawImage(image, imagePoint.X, imagePoint.Y, (float)image.Size.Width / q, (float)image.Size.Height / q);
                 }
-
-                imagePoint = new Point(startX, startY);
-                e.Graphics.DrawImage(image, imagePoint.X, imagePoint.Y, (float)image.Size.Width / q, (float)image.Size.Height / q);
+            } catch (Exception ex)
+            {
+                MessageBox.Show(this, "Exception: " + ex, "PictureBox_Paint", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -404,30 +439,30 @@ namespace BcEasy
         /// </summary>
         private void ShowFullSize()
         {
-            Form form = new Form();
-            form.BackColor = Color.Black;
-            form.Icon = Resources.icon;
-            
-            zoom = 1.0f;
-
-            string path;
-            string selected = lbFolders.SelectedItem.ToString();
-            if (selected == "..")
-            {
-                path = currentfolder + "\\";
-            } else
-            {
-                path = currentfolder + "\\" + selected + "\\";
-            }
-
             try
             {
-                if (image != null) image.Dispose();
+                Form form = new Form();
+                form.BackColor = Color.Black;
+                form.Icon = Resources.icon;
+
+                zoom = 1.0f;
+
+                string path;
+                string selected = lbFolders.SelectedItem.ToString();
+                if (selected == "..")
+                {
+                    path = currentfolder + "\\";
+                } else
+                {
+                    path = currentfolder + "\\" + selected + "\\";
+                }
+
+                if (!argument && (image != null)) image.Dispose();
                 image = Image.FromFile(path + file);
                 pictureBox = new PictureBox();
+                pictureBox.Image = image;
                 pictureBox.Dock = DockStyle.Fill;
                 pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
-                pictureBox.Image = image;
                 pictureBox.Paint += PictureBox_Paint;
 
                 Cursor.Hide();
