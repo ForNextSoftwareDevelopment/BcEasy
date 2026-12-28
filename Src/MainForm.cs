@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using System.Linq;
 using System.Windows.Forms;
 
 namespace BcEasy
@@ -18,12 +17,6 @@ namespace BcEasy
         // Current file
         private string file;
 
-        // Cached file
-        private string fileCached;
-
-        // File to display on start (doubleclicked, open width...)
-        private string startFile;
-
         // All folders in current folder 
         private List<string> folders;
 
@@ -33,11 +26,8 @@ namespace BcEasy
         // Full screen image box
         private PictureBox pictureBox;
 
-        // Image for full screen
+        // Image 
         private Image image;
-
-        // Cached Image for full screen
-        private Image imageCached;
 
         // Image panning
         private bool panning = false;
@@ -81,10 +71,11 @@ namespace BcEasy
                     folder += temp[i] + "\\";
                 }
                 
-                startFile = temp[temp.Length - 1];
-
                 currentfolder = folder;
                 FillFolders(currentfolder);
+
+                file = temp[temp.Length - 1];
+                ShowFullSize();
             } else
             {
                 currentfolder = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
@@ -96,7 +87,7 @@ namespace BcEasy
         {
             if (argument)
             {
-                ShowFullSize(startFile);
+                ShowFullSize();
             }
         }
 
@@ -223,7 +214,7 @@ namespace BcEasy
             if ((e.KeyCode == Keys.Enter) && (lbFiles.SelectedItem != null))
             {
                 file = lbFiles.SelectedItem.ToString();
-                ShowFullSize(file);
+                ShowFullSize();
             }
         }
 
@@ -235,7 +226,7 @@ namespace BcEasy
         private void lbFiles_MouseDoubleClick(object sender, MouseEventArgs e)
         {
             file = lbFiles.SelectedItem.ToString();
-            ShowFullSize(file);
+            ShowFullSize();
         }
 
         /// <summary>
@@ -397,8 +388,10 @@ namespace BcEasy
         private void ShowPreview(string path)
         {
             try
-            { 
-                Image image = new Bitmap(path);
+            {
+                if (image != null) image.Dispose();
+                image = Image.FromFile(path);
+                if (pbPreview.Image != null) pbPreview.Image.Dispose();
                 pbPreview.Image = image;
             } catch (Exception ex)
             {
@@ -407,10 +400,9 @@ namespace BcEasy
         }
 
         /// <summary>
-        /// Show image fullsize
+        /// Show current file fullsize
         /// </summary>
-        /// <param name="file"></param>
-        private void ShowFullSize(string file)
+        private void ShowFullSize()
         {
             Form form = new Form();
             form.BackColor = Color.Black;
@@ -430,6 +422,7 @@ namespace BcEasy
 
             try
             {
+                if (image != null) image.Dispose();
                 image = Image.FromFile(path + file);
                 pictureBox = new PictureBox();
                 pictureBox.Dock = DockStyle.Fill;
@@ -449,6 +442,8 @@ namespace BcEasy
                             lbFiles.SelectedIndex = i;
                         }
                     }
+
+                    ShowPreview(path + file);
 
                     Cursor.Show();
                 };
@@ -486,56 +481,17 @@ namespace BcEasy
 
                         try
                         {
-                            if (file == fileCached)
-                            {
-                                image = imageCached;
-                            } else
-                            {
-                                image = Image.FromFile(path + file);
-                            }
+                            lbFiles.SelectedIndexChanged -= lbFiles_SelectedIndexChanged;
+                            lbFiles.SelectedItem = file;
+                            lbFiles.SelectedIndexChanged += lbFiles_SelectedIndexChanged;
 
+                            if (image != null) image.Dispose();
+                            image = Image.FromFile(path + file);
                             pictureBox.Image = image;
                             pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
                         } catch (Exception ex)
                         {
                             pictureBox.Image = Resources.noimage;
-                        }
-
-                        try
-                        {
-                            if (e.Delta > 0)
-                            {
-                                for (int i = 0; i < files.Count; i++)
-                                {
-                                    if (files[i] == file) next = i - 1;
-                                }
-
-                                if (next >= 0)
-                                {
-                                    fileCached = files[next];
-                                }
-
-                                imageCached = Image.FromFile(path + fileCached);
-                            }
-
-                            if (e.Delta < 0)
-                            {
-                                for (int i = 0; i < files.Count; i++)
-                                {
-                                    if (files[i] == file) next = i + 1;
-                                }
-
-                                if (next < files.Count)
-                                {
-                                    fileCached = files[next];
-                                }
-
-                                imageCached = Image.FromFile(path + fileCached);
-                            }
-                        } catch (Exception ex)
-                        {
-                            fileCached = "";
-                            imageCached = null;
                         }
                     } else 
                     {
@@ -611,8 +567,54 @@ namespace BcEasy
                     if (e.KeyCode == Keys.Escape)
                     {
                         form.Close();
-                        if (argument) this.Close();
                         Cursor.Show();
+                        if (argument) this.Close();
+                        pbPreview.Image = Image.FromFile(path + file);
+                    }
+
+                    if (e.KeyCode == Keys.PageDown)
+                    {
+                        int next = 0;
+
+                        for (int i = 0; i < files.Count; i++)
+                        {
+                            if (files[i] == file) next = i + 1;
+                        }
+
+                        if (next < files.Count)
+                        {
+                            file = files[next];
+                        }
+                    }
+
+                    if (e.KeyCode == Keys.PageUp)
+                    {
+                        int next = 0;
+
+                        for (int i = 0; i < files.Count; i++)
+                        {
+                            if (files[i] == file) next = i - 1;
+                        }
+
+                        if (next >= 0)
+                        {
+                            file = files[next];
+                        }
+                    }
+
+                    try
+                    {
+                        lbFiles.SelectedIndexChanged -= lbFiles_SelectedIndexChanged;
+                        lbFiles.SelectedItem = file;
+                        lbFiles.SelectedIndexChanged += lbFiles_SelectedIndexChanged;
+
+                        if (image != null) image.Dispose();
+                        image = Image.FromFile(path + file);
+                        pictureBox.Image = image;
+                        pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                    } catch (Exception ex)
+                    {
+                        pictureBox.Image = Resources.noimage;
                     }
                 };
 
